@@ -1,18 +1,46 @@
-using System;
-
 namespace OrderFlow.SharedKernel;
+
+public class Result
+{
+    private readonly Error? _error;
+
+    public bool IsSuccess { get; }
+    public bool IsFailure => !IsSuccess;
+
+    public Error Error => IsFailure
+        ? _error!
+        : throw new InvalidOperationException("Cannot access Error on successful result.");
+
+    private Result()
+    {
+        IsSuccess = true;
+        _error = null;
+    }
+
+    private Result(Error error)
+    {
+        IsSuccess = false;
+        _error = error;
+    }
+
+    public static Result Success() => new();
+    public static Result Failure(Error error) => new(error);
+
+    public static implicit operator Result(Error error) => Failure(error);
+}
 
 public class Result<T>
 {
     private readonly T? _value;
     private readonly Error? _error;
 
-    public T Value => IsSuccess ?
-        _value! :
-        throw new InvalidOperationException("Cannot access Value on failed result.");
-    public Error Error => IsFailure ?
-        _error! :
-        throw new InvalidOperationException("Cannot access Error on successful result");
+    public T Value => IsSuccess
+        ? _value!
+        : throw new InvalidOperationException("Cannot access Value on failed result.");
+
+    public Error Error => IsFailure
+        ? _error!
+        : throw new InvalidOperationException("Cannot access Error on successful result.");
 
     public bool IsSuccess { get; }
     public bool IsFailure => !IsSuccess;
@@ -39,10 +67,9 @@ public class Result<T>
 
     public TResult Match<TResult>(Func<T, TResult> onSuccess, Func<Error, TResult> onFailure) =>
         IsSuccess ? onSuccess(_value!) : onFailure(_error!);
-
 }
 
 public sealed record Error(string Code, string Description)
 {
-    public static Error None = new Error(string.Empty, string.Empty);
+    public static readonly Error None = new(string.Empty, string.Empty);
 }
